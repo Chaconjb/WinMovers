@@ -48,7 +48,6 @@
             <label asp-for="Cajas"></label>
             <input asp-for="Cajas"
                    type="number"
-                   min="0"
                    class="form-control"
                    placeholder="Cantidad de cajas" />
             <span asp-validation-for="Cajas" class="text-danger"></span>
@@ -58,7 +57,6 @@
             <label asp-for="Kilos"></label>
             <input asp-for="Kilos"
                    type="number"
-                   min="0"
                    step="0.01"
                    class="form-control"
                    placeholder="Peso total en kilos" />

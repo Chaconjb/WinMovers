@@ -19,11 +19,13 @@ namespace WinMovers.Models
         [DataType(DataType.Date)]
         public DateTime? Fecha { get; set; }
 
-        [Range(0, int.MaxValue)]
+        [Required(ErrorMessage = "Las cajas son obligatorias")]
+        [Range(0, int.MaxValue, ErrorMessage = "Las cajas no pueden tener un valor negativo")]
         [Column("cajas")]
         public int Cajas { get; set; }
 
-        [Range(0, double.MaxValue)]
+        [Required(ErrorMessage = "Los kilos son obligatorios")]
+        [Range(0, double.MaxValue, ErrorMessage = "Los kilos no pueden ser negativos")]
         [Column("kilos", TypeName = "decimal(18,2)")]
         public decimal Kilos { get; set; }
 
@@ -39,7 +41,6 @@ namespace WinMovers.Models
         public ICollection<ExportacionArchivo> Archivos { get; set; }
             = new List<ExportacionArchivo>();
 
-        // 🔥 FIX CRÍTICO
         [Column("id_orden")]
         public int? IdOrden { get; set; }
 

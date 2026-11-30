@@ -119,7 +119,7 @@ namespace WinMovers.Controllers
 
             if (importacion == null) return NotFound();
 
-            // ✔ Guardar checklist
+            // Guardar checklist
             foreach (var doc in importacion.Documentos)
             {
                 doc.Completado = documentosCompletados.Contains(doc.IdImpDoc);
@@ -127,7 +127,7 @@ namespace WinMovers.Controllers
 
             await _context.SaveChangesAsync();
 
-            // 🔥 ACTUALIZAR ORDEN DE TRABAJO
+            // ACTUALIZAR ORDEN DE TRABAJO
             var orden = await _context.OrdenesTrabajo
                 .FirstOrDefaultAsync(o => o.NumeroOT == importacion.Referencia);
 

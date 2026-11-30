@@ -6,7 +6,22 @@ using WinMovers.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+// Añadimos servicios al contenedor de dependencias para los errores de validación de modelos en español.
+builder.Services.AddControllersWithViews(options =>
+{
+    var mensajes = options.ModelBindingMessageProvider;
+
+    mensajes.SetValueMustNotBeNullAccessor(_ => "Este campo es obligatorio.");
+    mensajes.SetValueIsInvalidAccessor(valor => $"El valor '{valor}' no es válido.");
+    mensajes.SetAttemptedValueIsInvalidAccessor((valor, campo) => $"El valor '{valor}' no es válido para {campo}.");
+    mensajes.SetValueMustBeANumberAccessor(campo => $"El campo {campo} debe ser un número.");
+    mensajes.SetMissingBindRequiredValueAccessor(campo => $"Falta un valor para {campo}.");
+    mensajes.SetMissingKeyOrValueAccessor(() => "Se requiere un valor.");
+    mensajes.SetUnknownValueIsInvalidAccessor(campo => $"El valor proporcionado no es válido para {campo}.");
+    mensajes.SetNonPropertyAttemptedValueIsInvalidAccessor(valor => $"El valor '{valor}' no es válido.");
+    mensajes.SetNonPropertyUnknownValueIsInvalidAccessor(() => "El valor proporcionado no es válido.");
+    mensajes.SetNonPropertyValueMustBeANumberAccessor(() => "El campo debe ser un número.");
+});
 
 builder.Services.AddDbContext<WinMoversContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

@@ -121,7 +121,7 @@ namespace WinMovers.Controllers
 
             if (exportacion == null) return NotFound();
 
-            // ✔ Guardar checklist exportación
+            // Guardar checklist exportación
             foreach (var doc in exportacion.Documentos)
             {
                 doc.Completado = documentosCompletados.Contains(doc.IdExpDoc);
