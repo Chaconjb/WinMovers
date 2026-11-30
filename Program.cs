@@ -90,21 +90,21 @@ app.MapControllerRoute(
     pattern: "{controller=Dashboards}/{action=Index}/{id?}");
 
 // =========================================================
-// SEED: crea el usuario Administrador inicial si no existe ninguno.
-// Esto solo corre una vez; en corridas futuras encuentra que ya
-// existe y no hace nada.
+// SEED: crea el usuario Administrador inicial si no existe.
+// El correo y la contraseña NO están en el código: se leen de la
+// configuración (user-secrets en local, variables de entorno en el servidor).
 // =========================================================
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    // Los roles base deben existir antes de asignarlos: AddToRoleAsync lanza
-    // excepci�n si el rol no est�, y eso tumbar�a el arranque.
+    // Los roles base deben existir antes de asignarlos.
     foreach (var (nombre, descripcion) in new[]
              {
                  (Roles.Administrador, "Acceso total al sistema."),
-                 (Roles.Empleado, "Asesor: registra clientes, cotizaciones y �rdenes."),
+                 (Roles.Empleado, "Asesor: registra clientes, cotizaciones y órdenes."),
                  (Roles.SinRol, "Usuario sin permisos asignados.")
              })
     {
@@ -114,22 +114,38 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
-    var admin = await userManager.FindByEmailAsync("admin@winmovers.com");
-    if (admin == null)
-    {
-        admin = new ApplicationUser
-        {
-            UserName = "admin@winmovers.com",
-            Email = "admin@winmovers.com",
-            NombreCompleto = "Administrador WinMovers",
-            EmailConfirmed = true,
-            Activo = true
-        };
+    var adminEmail = app.Configuration["Admin:Email"];
+    var adminPassword = app.Configuration["Admin:Password"];
 
-        var resultado = await userManager.CreateAsync(admin, "Admin123!");
-        if (resultado.Succeeded)
+    if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
+    {
+        logger.LogWarning("No se configuró Admin:Email y Admin:Password; no se creará el administrador inicial.");
+    }
+    else
+    {
+        var admin = await userManager.FindByEmailAsync(adminEmail);
+        if (admin == null)
         {
-            await userManager.AddToRoleAsync(admin, Roles.Administrador);
+            admin = new ApplicationUser
+            {
+                UserName = adminEmail,
+                Email = adminEmail,
+                NombreCompleto = "Administrador WinMovers",
+                EmailConfirmed = true,
+                Activo = true
+            };
+
+            var resultado = await userManager.CreateAsync(admin, adminPassword);
+            if (resultado.Succeeded)
+            {
+                await userManager.AddToRoleAsync(admin, Roles.Administrador);
+                logger.LogInformation("Administrador inicial creado: {Email}", adminEmail);
+            }
+            else
+            {
+                logger.LogError("No se pudo crear el administrador: {Errores}",
+                    string.Join("; ", resultado.Errors.Select(e => e.Description)));
+            }
         }
     }
 }
