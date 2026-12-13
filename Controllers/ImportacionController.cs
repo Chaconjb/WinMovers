@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WinMovers.Data;
@@ -5,6 +6,7 @@ using WinMovers.Models;
 
 namespace WinMovers.Controllers
 {
+    [Authorize(Roles = $"{Roles.Administrador},{Roles.Empleado}")]
     public class ImportacionController : Controller
     {
         private readonly WinMoversContext _context;
@@ -117,7 +119,7 @@ namespace WinMovers.Controllers
 
             if (importacion == null) return NotFound();
 
-            // ✔ Guardar checklist
+            // Guardar checklist
             foreach (var doc in importacion.Documentos)
             {
                 doc.Completado = documentosCompletados.Contains(doc.IdImpDoc);
@@ -125,7 +127,7 @@ namespace WinMovers.Controllers
 
             await _context.SaveChangesAsync();
 
-            // 🔥 ACTUALIZAR ORDEN DE TRABAJO
+            // ACTUALIZAR ORDEN DE TRABAJO
             var orden = await _context.OrdenesTrabajo
                 .FirstOrDefaultAsync(o => o.NumeroOT == importacion.Referencia);
 
@@ -151,6 +153,20 @@ namespace WinMovers.Controllers
             TempData["Success"] = "Checklist actualizado correctamente.";
             return RedirectToAction(nameof(Checklist), new { id });
         }
+
+        // GET: /Importacion/Edit
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var importacion = await _context.Importaciones
+                .FirstOrDefaultAsync(i => i.IdImportacion == id);
+
+            if (importacion == null)
+                return NotFound();
+
+            return View(importacion);
+        }
+
         // POST: /Importacion/Edit
         [HttpPost]
         [ValidateAntiForgeryToken]

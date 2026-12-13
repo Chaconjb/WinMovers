@@ -41,7 +41,7 @@ namespace WinMovers.Models
         public string? Contacto { get; set; }
 
         [Display(Name = "Correo Electrónico")]
-        [EmailAddress]
+        [EmailAddress(ErrorMessage = "El correo electrónico no tiene un formato válido")]
         [StringLength(200)]
         [Column("correo_electronico")]
         public string? CorreoElectronico { get; set; }

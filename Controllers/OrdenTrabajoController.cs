@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using WinMovers.Models.ViewModels;
 
 namespace WinMovers.Controllers
 {
+    [Authorize(Roles = $"{Roles.Administrador},{Roles.Empleado}")]
     public class OrdenTrabajoController : Controller
     {
         private readonly WinMoversContext _context;
@@ -29,6 +31,24 @@ namespace WinMovers.Controllers
         {
             var idTexto = _userManager.GetUserId(User);
             return idTexto != null ? int.Parse(idTexto) : null;
+        }
+
+        // Busca el cliente cuyo nombre coincide con el texto escrito en la orden,
+        // ignorando espacios al inicio/fin y mayúsculas/minúsculas.
+        // Devuelve null si no hay coincidencia o si hay más de un cliente con ese nombre.
+        private async Task<int?> ObtenerIdClientePorNombreAsync(string? nombre)
+        {
+            var buscado = nombre?.Trim();
+            if (string.IsNullOrEmpty(buscado))
+                return null;
+
+            var coincidencias = await _context.Clientes
+                .Where(c => c.NombreCliente.Trim().ToLower() == buscado.ToLower())
+                .Select(c => c.IdCliente)
+                .Take(2)
+                .ToListAsync();
+
+            return coincidencias.Count == 1 ? coincidencias[0] : null;
         }
 
         // GET: /OrdenTrabajo
@@ -67,13 +87,7 @@ namespace WinMovers.Controllers
                     return View(orden);
                 }
 
-                var cliente = await _context.Clientes
-                    .FirstOrDefaultAsync(c => c.NombreCliente == orden.NombreCliente);
-
-                if (cliente != null)
-                {
-                    orden.IdCliente = cliente.IdCliente;
-                }
+                orden.IdCliente = await ObtenerIdClientePorNombreAsync(orden.NombreCliente);
 
                 orden.FechaCreacion = DateTime.Now;
 
@@ -170,6 +184,7 @@ namespace WinMovers.Controllers
             ordenActual.Fecha = orden.Fecha;
             ordenActual.Hora = orden.Hora;
             ordenActual.NombreCliente = orden.NombreCliente;
+            ordenActual.IdCliente = await ObtenerIdClientePorNombreAsync(orden.NombreCliente);
             ordenActual.TelefonoCelular = orden.TelefonoCelular;
             ordenActual.TelefonoResidencia = orden.TelefonoResidencia;
             ordenActual.Compania = orden.Compania;

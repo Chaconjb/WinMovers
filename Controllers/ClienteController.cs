@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WinMovers.Data;
@@ -7,6 +8,7 @@ using WinMovers.Models.ViewModels;
 
 namespace WinMovers.Controllers
 {
+    [Authorize(Roles = $"{Roles.Administrador},{Roles.Empleado}")]
     public class ClienteController : Controller
     {
         private readonly WinMoversContext _context;
@@ -239,12 +241,32 @@ namespace WinMovers.Controllers
         {
             var cliente = await _context.Clientes.FindAsync(id);
 
-            if (cliente != null)
+            if (cliente == null)
+                return RedirectToAction(nameof(Index));
+
+            bool tieneOrdenes = await _context.OrdenesTrabajo
+                .AnyAsync(o => o.IdCliente == id);
+
+            bool tieneCotizaciones = await _context.Cotizaciones
+                .AnyAsync(c => c.IdCliente == id);
+
+            if (tieneOrdenes || tieneCotizaciones)
+            {
+                TempData["Error"] = "No se puede eliminar el cliente porque tiene órdenes o cotizaciones asociadas.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
             {
                 _context.Clientes.Remove(cliente);
                 await _context.SaveChangesAsync();
 
                 TempData["Success"] = "Cliente eliminado correctamente.";
+            }
+            catch (DbUpdateException)
+            {
+                // Red de seguridad: otra tabla relacionada impidió el borrado.
+                TempData["Error"] = "No se puede eliminar el cliente porque tiene registros asociados.";
             }
 
             return RedirectToAction(nameof(Index));

@@ -345,54 +345,11 @@ namespace WinMovers.Controllers
         }
         [HttpGet]
         [Authorize]
-        public async Task<IActionResult> Configurar2FA()
+        public IActionResult Configurar2FA()
         {
-            var usuario = await _userManager.GetUserAsync(User);
-
-            if (usuario == null)
-                return RedirectToAction(nameof(Login));
-
-
-            var key = await _userManager.GetAuthenticatorKeyAsync(usuario);
-
-
-            if (string.IsNullOrEmpty(key))
-            {
-                await _userManager.ResetAuthenticatorKeyAsync(usuario);
-
-                key = await _userManager.GetAuthenticatorKeyAsync(usuario);
-            }
-
-
-            var email = await _userManager.GetEmailAsync(usuario);
-
-
-            var uri = $"otpauth://totp/WinMovers:{email}?secret={key}&issuer=WinMovers";
-
-
-            using var qrGenerator = new QRCodeGenerator();
-
-            using var qrCodeData = qrGenerator.CreateQrCode(
-                uri,
-                QRCodeGenerator.ECCLevel.Q
-            );
-
-
-            using var qrCode = new PngByteQRCode(qrCodeData);
-
-
-            var imagen = qrCode.GetGraphic(20);
-
-
-            ViewBag.QRCode =
-                "data:image/png;base64," +
-                Convert.ToBase64String(imagen);
-
-
-            ViewBag.Key = key;
-
-
-            return View("~/Views/DobleFactor/Configurar.cshtml");
+            // La configuración del 2FA vive en DobleFactorController, que arma el
+            // modelo que la vista espera. Aquí solo redirigimos para no duplicar código.
+            return RedirectToAction("Configurar", "DobleFactor");
         }
         [HttpPost]
         [AllowAnonymous]
@@ -430,48 +387,6 @@ namespace WinMovers.Controllers
         public IActionResult Verificar2FA()
         {
             return View(new Verificar2FAViewModel());
-        }
-
-    
-    [HttpPost]
-        [Authorize]
-        public async Task<IActionResult> Activar2FA(string codigo)
-        {
-            var usuario = await _userManager.GetUserAsync(User);
-
-            if (usuario == null)
-                return RedirectToAction(nameof(Login));
-
-
-            var valido = await _userManager.VerifyTwoFactorTokenAsync(
-                usuario,
-                TokenOptions.DefaultAuthenticatorProvider,
-                codigo
-            );
-
-
-            if (valido)
-            {
-                usuario.TwoFactorEnabled = true;
-
-                await _userManager.UpdateAsync(usuario);
-
-
-                TempData["Success"] =
-                "Autenticador activado correctamente";
-
-
-                return RedirectToAction(nameof(Login));
-            }
-
-
-            ModelState.AddModelError(
-                "",
-                "Código incorrecto"
-            );
-
-
-            return View("Configurar2FA");
         }
     }
 }

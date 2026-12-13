@@ -28,12 +28,12 @@ namespace WinMovers.Models
         [Required(ErrorMessage = "La fecha es obligatoria")]
         public DateTime? Fecha { get; set; }
 
-
+        [Required(ErrorMessage = "Las cajas son obligatorias")]
         [Range(0, int.MaxValue, ErrorMessage = "Las cajas no pueden tener un valor negativo")]
         [Column("cajas")]
         public int Cajas { get; set; }
 
-        
+        [Required(ErrorMessage = "Los kilos son obligatorios")]
         [Range(0, double.MaxValue, ErrorMessage = "Los kilos no pueden ser negativos")]
         [Column("kilos", TypeName = "decimal(18,2)")]
         public decimal Kilos { get; set; }
